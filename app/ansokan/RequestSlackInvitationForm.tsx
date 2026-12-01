@@ -3,16 +3,21 @@
 import classNames from 'classnames'
 import { useActionState } from 'react'
 
+import { HONEYPOT_FIELD } from '@/lib/membershipApplication'
+
 import { requestSlackInvitation } from './actions'
 import styles from './RequestSlackInvitationForm.module.css'
 
 const RequestSlackInvitationForm = () => {
   const [state, formAction, isPending] = useActionState(
     requestSlackInvitation,
-    'IDLE',
+    { status: 'IDLE' },
   )
+  // After an error, the form shows what was written; React resets the fields
+  // to these defaults.
+  const values = state.values ?? {}
 
-  if (state === 'SUCCESS') {
+  if (state.status === 'SUCCESS') {
     return (
       <div className={styles['success-box']} role="status">
         Grattis! Din ansökan är inskickad.
@@ -30,9 +35,9 @@ const RequestSlackInvitationForm = () => {
         Vi godkänner bara ansökningar för dig som redan är frilansare.
       </p>
 
-      {state === 'ERROR' && (
+      {state.status === 'ERROR' && (
         <div className={styles['error-box']} role="alert">
-          Något gick fel. Försök igen.
+          {state.error ?? 'Något gick fel. Försök igen.'}
         </div>
       )}
 
@@ -46,6 +51,7 @@ const RequestSlackInvitationForm = () => {
           <input
             id="name"
             name="name"
+            defaultValue={values.name}
             type="text"
             autoComplete="name"
             required
@@ -61,6 +67,7 @@ const RequestSlackInvitationForm = () => {
           <input
             id="email"
             name="email"
+            defaultValue={values.email}
             type="email"
             autoComplete="email"
             required
@@ -73,7 +80,13 @@ const RequestSlackInvitationForm = () => {
               Hur länge har du varit frilansare?
             </label>
           </div>
-          <input id="howlong" name="howlong" type="text" required />
+          <input
+            id="howlong"
+            name="howlong"
+            defaultValue={values.howlong}
+            type="text"
+            required
+          />
         </div>
 
         <div className={styles.item}>
@@ -82,7 +95,13 @@ const RequestSlackInvitationForm = () => {
               Vad heter ditt företag? Eller har du enskild firma?
             </label>
           </div>
-          <input id="companyName" name="companyName" type="text" required />
+          <input
+            id="companyName"
+            name="companyName"
+            defaultValue={values.companyName}
+            type="text"
+            required
+          />
         </div>
 
         <div className={styles.item}>
@@ -91,7 +110,15 @@ const RequestSlackInvitationForm = () => {
               Länk till din LinkedIn profil
             </label>
           </div>
-          <input id="linkedin" name="linkedin" type="text" required />
+          <input
+            id="linkedin"
+            name="linkedin"
+            defaultValue={values.linkedin}
+            type="text"
+            inputMode="url"
+            placeholder="https://www.linkedin.com/in/ditt-namn"
+            required
+          />
         </div>
         <div className={classNames(styles.item, styles.checkboxContainer)}>
           <input
@@ -118,7 +145,25 @@ const RequestSlackInvitationForm = () => {
               ÄR frilansare.
             </label>
           </div>
-          <textarea id="motivation" name="motivation" required></textarea>
+          <textarea
+            id="motivation"
+            name="motivation"
+            defaultValue={values.motivation}
+            required
+          ></textarea>
+        </div>
+
+        {/* Hidden from people, but bots that fill in every field fill in
+            this one too, and their application is dropped. */}
+        <div className={styles.honeypot} aria-hidden="true">
+          <label htmlFor={HONEYPOT_FIELD}>Lämna det här fältet tomt</label>
+          <input
+            id={HONEYPOT_FIELD}
+            name={HONEYPOT_FIELD}
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+          />
         </div>
 
         <button type="submit" className="primary-button" disabled={isPending}>

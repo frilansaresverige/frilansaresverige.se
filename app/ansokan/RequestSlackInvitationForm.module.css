@@ -62,3 +62,12 @@
   padding: 1em;
   margin-top: 2em;
 }
+
+/* Off-screen rather than display: none, which some bots skip. */
+.honeypot {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
