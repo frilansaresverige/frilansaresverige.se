@@ -48,6 +48,16 @@ describe('requestSlackInvitation', () => {
     expect(body.text).toContain('Namn: Anna Andersson')
   })
 
+  it('tells the admins when someone has no Linkedin profile', async () => {
+    await requestSlackInvitation(
+      { status: 'IDLE' },
+      form({ ...application, linkedin: '', 'no-linkedin': 'on' }),
+    )
+
+    const body = JSON.parse(fetchMock.mock.calls[0]![1].body)
+    expect(body.text).toContain('Linkedin: Har ingen Linkedin-profil')
+  })
+
   it('thanks bots without forwarding anything', async () => {
     const result = await requestSlackInvitation(
       { status: 'IDLE' },
@@ -65,7 +75,7 @@ describe('requestSlackInvitation', () => {
     )
 
     expect(result.status).toBe('ERROR')
-    expect(result.error).toContain('LinkedIn')
+    expect(result.error).toContain('Linkedin')
     expect(result.values?.name).toBe('Anna Andersson')
     expect(fetchMock).not.toHaveBeenCalled()
   })

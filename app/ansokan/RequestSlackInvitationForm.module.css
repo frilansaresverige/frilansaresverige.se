@@ -34,6 +34,10 @@
   align-items: baseline;
 }
 
+.subItem {
+  margin-top: 0.5em;
+}
+
 .flex {
   display: flex;
 }

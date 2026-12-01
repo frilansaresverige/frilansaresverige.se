@@ -1,9 +1,9 @@
 'use client'
 
 import classNames from 'classnames'
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 
-import { HONEYPOT_FIELD } from '@/lib/membershipApplication'
+import { HONEYPOT_FIELD, NO_LINKEDIN_FIELD } from '@/lib/membershipApplication'
 
 import { requestSlackInvitation } from './actions'
 import styles from './RequestSlackInvitationForm.module.css'
@@ -16,6 +16,14 @@ const RequestSlackInvitationForm = () => {
   // After an error, the form shows what was written; React resets the fields
   // to these defaults.
   const values = state.values ?? {}
+  // Greys out the link field. After an error, React resets the form to the
+  // defaults below, so both follow the answer from the server.
+  const [noLinkedin, setNoLinkedin] = useState(false)
+  const [answeredState, setAnsweredState] = useState(state)
+  if (state !== answeredState) {
+    setAnsweredState(state)
+    setNoLinkedin(state.noLinkedin ?? false)
+  }
 
   if (state.status === 'SUCCESS') {
     return (
@@ -107,7 +115,7 @@ const RequestSlackInvitationForm = () => {
         <div className={styles.item}>
           <div>
             <label className={styles.label} htmlFor="linkedin">
-              Länk till din LinkedIn profil
+              Länk till din Linkedin-profil
             </label>
           </div>
           <input
@@ -117,9 +125,28 @@ const RequestSlackInvitationForm = () => {
             type="text"
             inputMode="url"
             placeholder="https://www.linkedin.com/in/ditt-namn"
-            required
+            // A disabled field isn't sent, nor required.
+            disabled={noLinkedin}
+            required={!noLinkedin}
           />
+          <div className={classNames(styles.checkboxContainer, styles.subItem)}>
+            <input
+              id={NO_LINKEDIN_FIELD}
+              name={NO_LINKEDIN_FIELD}
+              type="checkbox"
+              className={classNames(styles.flex, styles.checkbox)}
+              defaultChecked={state.noLinkedin ?? false}
+              onChange={(event) => setNoLinkedin(event.target.checked)}
+            />
+            <label
+              className={classNames(styles.label, styles.flex)}
+              htmlFor={NO_LINKEDIN_FIELD}
+            >
+              Jag har ingen Linkedin-profil
+            </label>
+          </div>
         </div>
+
         <div className={classNames(styles.item, styles.checkboxContainer)}>
           <input
             id="freelancer-confirmation"

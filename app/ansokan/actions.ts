@@ -11,6 +11,7 @@ export interface RequestSlackInvitationState {
   error?: string
   // What was written, so the form can show it again.
   values?: Partial<ApplicationValues>
+  noLinkedin?: boolean
 }
 
 const FAILED = 'Något gick fel. Försök igen.'
@@ -28,14 +29,24 @@ export async function requestSlackInvitation(
   }
 
   if (check.kind === 'invalid') {
-    return { status: 'ERROR', error: check.error, values: check.values }
+    return {
+      status: 'ERROR',
+      error: check.error,
+      values: check.values,
+      noLinkedin: check.noLinkedin,
+    }
   }
 
   const webhookUrl = process.env.SLACK_REQUEST_INVITE_WEBHOOK_URL
 
   if (!webhookUrl) {
     console.error('SLACK_REQUEST_INVITE_WEBHOOK_URL is not set')
-    return { status: 'ERROR', error: FAILED, values: check.values }
+    return {
+      status: 'ERROR',
+      error: FAILED,
+      values: check.values,
+      noLinkedin: check.noLinkedin,
+    }
   }
 
   const { name, email, howlong, companyName, linkedin, motivation } =
@@ -55,7 +66,7 @@ export async function requestSlackInvitation(
           `Email: ${email} \n` +
           `Tid som frilansare: ${howlong} \n` +
           `Företagsnamn: ${companyName}, ${companySearchUrl} \n` +
-          `LinkedIn: ${linkedin} \n` +
+          `Linkedin: ${check.noLinkedin ? 'Har ingen Linkedin-profil' : linkedin} \n` +
           `Motivering: ${motivation}`,
       }),
       signal: AbortSignal.timeout(10_000),
@@ -68,7 +79,12 @@ export async function requestSlackInvitation(
     }
   } catch (error) {
     console.error('Failed to forward a Slack invitation request:', error)
-    return { status: 'ERROR', error: FAILED, values: check.values }
+    return {
+      status: 'ERROR',
+      error: FAILED,
+      values: check.values,
+      noLinkedin: check.noLinkedin,
+    }
   }
 
   return { status: 'SUCCESS' }

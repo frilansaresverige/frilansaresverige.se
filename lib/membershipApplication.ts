@@ -3,6 +3,9 @@
 // mistakes a person could make get a message saying what to fix.
 
 export const HONEYPOT_FIELD = 'contact_me_by_fax_only'
+// Ticked by applicants without a Linkedin profile; the link is otherwise
+// required.
+export const NO_LINKEDIN_FIELD = 'no-linkedin'
 
 export const fields = [
   'name',
@@ -26,8 +29,13 @@ const maxLengths: Record<Field, number> = {
 }
 
 export type ApplicationCheck =
-  | { kind: 'valid'; values: ApplicationValues }
-  | { kind: 'invalid'; values: ApplicationValues; error: string }
+  | { kind: 'valid'; values: ApplicationValues; noLinkedin: boolean }
+  | {
+      kind: 'invalid'
+      values: ApplicationValues
+      noLinkedin: boolean
+      error: string
+    }
   | { kind: 'spam'; reason: string }
 
 const URL_PATTERN = /https?:\/\/|www\./i
@@ -42,9 +50,14 @@ const text = (formData: FormData, field: string) => {
 }
 
 export const checkApplication = (formData: FormData): ApplicationCheck => {
+  const noLinkedin = formData.get(NO_LINKEDIN_FIELD) === 'on'
   const values = Object.fromEntries(
     fields.map((field) => [field, text(formData, field)]),
   ) as ApplicationValues
+  // Whatever is in the field doesn't count when they say they have no profile.
+  if (noLinkedin) {
+    values.linkedin = ''
+  }
 
   // 1. Clear signs of a bot: thanked and dropped.
   if (text(formData, HONEYPOT_FIELD)) {
@@ -71,10 +84,19 @@ export const checkApplication = (formData: FormData): ApplicationCheck => {
   const invalid = (error: string) => ({
     kind: 'invalid' as const,
     values,
+    noLinkedin,
     error,
   })
 
   for (const field of fields) {
+    if (field === 'linkedin' && !values.linkedin) {
+      if (!noLinkedin) {
+        return invalid(
+          'Ange länken till din Linkedin-profil, eller kryssa i att du inte har någon.',
+        )
+      }
+      continue
+    }
     if (!values[field]) {
       return invalid('Fyll i alla fält.')
     }
@@ -93,14 +115,14 @@ export const checkApplication = (formData: FormData): ApplicationCheck => {
       'Skriv företagsnamnet och hur länge du har frilansat utan länkar.',
     )
   }
-  if (!LINKEDIN_PATTERN.test(values.linkedin)) {
+  if (!noLinkedin && !LINKEDIN_PATTERN.test(values.linkedin)) {
     return invalid(
-      'Ange länken till din LinkedIn-profil, t.ex. https://www.linkedin.com/in/ditt-namn.',
+      'Ange länken till din Linkedin-profil, t.ex. https://www.linkedin.com/in/ditt-namn.',
     )
   }
   if (formData.get('freelancer-confirmation') !== 'on') {
     return invalid('Bekräfta att du är igång som frilansare.')
   }
 
-  return { kind: 'valid', values }
+  return { kind: 'valid', values, noLinkedin }
 }

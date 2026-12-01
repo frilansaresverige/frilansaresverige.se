@@ -30,7 +30,7 @@ describe('checkApplication', () => {
     expect(result.kind === 'valid' && result.values.name).toBe('Anna Andersson')
   })
 
-  it('accepts LinkedIn links without https or with a country prefix', () => {
+  it('accepts Linkedin links without https or with a country prefix', () => {
     for (const linkedin of [
       'linkedin.com/in/anna',
       'se.linkedin.com/in/anna',
@@ -38,6 +38,25 @@ describe('checkApplication', () => {
     ]) {
       expect(checkApplication(form({ ...valid, linkedin })).kind).toBe('valid')
     }
+  })
+
+  it('accepts no Linkedin link only when they say they have no profile', () => {
+    expect(checkApplication(form({ ...valid, linkedin: '' }))).toMatchObject({
+      kind: 'invalid',
+      error: expect.stringContaining('kryssa i att du inte har någon'),
+    })
+
+    const without = checkApplication(
+      form({ ...valid, linkedin: '', 'no-linkedin': 'on' }),
+    )
+    expect(without).toMatchObject({ kind: 'valid', noLinkedin: true })
+
+    // A half-typed link doesn't matter once the box is ticked.
+    const ticked = checkApplication(
+      form({ ...valid, linkedin: 'anna', 'no-linkedin': 'on' }),
+    )
+    expect(ticked).toMatchObject({ kind: 'valid', noLinkedin: true })
+    expect(ticked.kind === 'valid' && ticked.values.linkedin).toBe('')
   })
 
   it('drops the spam the admins saw', () => {
@@ -83,7 +102,7 @@ describe('checkApplication', () => {
   it('tells people what to fix, keeping what they wrote', () => {
     const cases: [Record<string, string>, string][] = [
       [{ email: 'anna@' }, 'e-postadressen'],
-      [{ linkedin: 'Anna Andersson' }, 'LinkedIn'],
+      [{ linkedin: 'Anna Andersson' }, 'Linkedin'],
       [{ companyName: 'Anna AB, www.anna.se' }, 'utan länkar'],
       [{ 'freelancer-confirmation': '' }, 'frilansare'],
       [{ motivation: '' }, 'alla fält'],
